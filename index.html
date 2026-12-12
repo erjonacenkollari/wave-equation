@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The wave equation: Assignment 1</title>
+<meta name="claude:search" content="Interactive English page on solving the wave equation u_tt = u_xx numerically with the explicit finite-difference scheme (Algorithm 2.1). Sliders for the Courant number and grid size drive a live vibrating string compared with the exact solution cos t sin x, plus colour-coded result tables, a convergence study and a stable-versus-unstable CFL demo. A university PDE project laid out like an interactive journal article.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,500;0,600;1,500&display=swap">
+<link rel="stylesheet" href="katex/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#e8e9f2);--mut:light-dark(#5d6470,#9aa1b2);--line:light-dark(#e3e5ea,#262a3d);--soft:light-dark(#f4f5f8,#151829);--acc:light-dark(#1d2bd8,#7d88ff);--b:light-dark(#d9480f,#ff8a4c);--band:light-dark(#1d2bd8,#161c6b);--ok:light-dark(#2b8a3e,#69db7c);--bad:light-dark(#c92a2a,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.4vw,46px)}h2{font-size:clamp(28px,3.6vw,38px);margin-bottom:14px}h3{font-size:22px;margin:30px 0 8px}
+a{color:var(--acc)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.read{max-width:760px}
+header{background:var(--band);color:#fff;padding:24px 0 22px}
+header .who{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:15px;opacity:.92}
+header .eq{font-family:Spectral,serif;font-size:19px;margin-top:10px;opacity:.95}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;white-space:nowrap;padding:8px 20px;max-width:1240px;margin:0 auto}
+nav a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 11px;border-radius:8px}
+nav a:hover{background:var(--soft)}
+@media(max-width:900px){nav{position:static}}
+section{padding:46px 0;border-bottom:1px solid var(--line)}
+section.alt{background:var(--soft)}
+.lead{font-size:18px;color:var(--mut);max-width:760px}
+.sim{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;margin-top:22px}
+@media(max-width:860px){.sim{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}
+canvas{display:block;width:100%}
+.c-main{height:330px}.c-err{height:150px;margin-top:6px}.c-sm{height:260px}.c-grid{height:360px}
+.ctl{display:grid;gap:14px}
+.ctl label{display:flex;justify-content:space-between;font-size:14px;font-weight:500}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--acc);font-weight:600}
+input[type=range]{width:100%;height:30px;accent-color:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}button.on,button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--soft);border-radius:10px;padding:9px 12px}
+.stat b{display:block;font-size:21px;font-variant-numeric:tabular-nums;font-weight:600}
+.stat span{font-size:13px;color:var(--mut)}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:14px;font-weight:600}
+.badge.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.badge.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--mut);margin:6px 0 2px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.eq{overflow-x:auto;overflow-y:hidden}
+.box{border-left:4px solid var(--acc);background:var(--soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th{background:var(--acc);color:#fff;font-weight:600;text-align:center;padding:9px 8px}
+td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center}
+tbody tr:nth-child(even){background:var(--soft)}
+caption{caption-side:top;text-align:left;font-weight:600;padding:0 0 8px;font-size:15px}
+.tw{margin:18px 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:8px}
+.steps li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.steps li b{color:var(--acc);font-family:Spectral,serif;font-size:20px}
+figure{margin:18px 0}figure img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff}
+figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.gifs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13.5px;line-height:1.5}
+.codehead{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+ol li{margin-bottom:6px}
+.note{font-size:13.5px;color:var(--mut)}
+.readout{font-family:Spectral,serif;font-size:17px;min-height:52px;margin-top:8px}
+footer{padding:30px 0;color:var(--mut);font-size:14px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div style="font-size:15px;opacity:.85">Partial Differential Equations (PDE) course project · Assignment 1</div>
+  <h1 style="margin-top:8px">Solving the wave equation numerically with finite differences</h1>
+  <div class="eq">$u_{tt}=u_{xx},\quad 0&lt;x&lt;\pi,\quad u(x,0)=\sin x,\quad u_t(x,0)=0$</div>
+  <div class="who"><span>By <b>Erjona Cenkollari</b></span><span>December 2026</span></div>
+ </div>
+</header>
+<nav><div class="scroll">
+ <a href="#simulation">Simulation</a><a href="#abstract">Abstract</a><a href="#problem">Problem</a><a href="#theory">Theory</a><a href="#algorithm">Algorithm</a><a href="#results">Results</a><a href="#convergence">Convergence</a><a href="#cfl">CFL condition</a><a href="#animations">Animations</a><a href="#conclusions">Conclusions</a><a href="#code">Code</a>
+</div></nav>
+
+<section id="simulation">
+ <div class="wrap">
+  <h2>A vibrating string, computed live</h2>
+  <p class="lead">Pick the grid size and the Courant number $\lambda=k/h$. The dots are the numerical solution from Algorithm 2.1, the black line is the exact solution $U=\cos t\,\sin x$. Push $\lambda$ above 1 and watch the scheme blow up.</p>
+  <div class="sim">
+   <div class="card">
+    <div class="legend"><span><i style="background:var(--ink)"></i>exact solution</span><span><i style="background:var(--acc);height:8px;width:8px;border-radius:50%"></i>numerical solution $w_{i,j}$</span><span id="tlab"></span></div>
+    <canvas id="cMain" class="c-main"></canvas>
+    <div class="legend" style="margin-top:10px"><span>Maximum error $\max_i|w_{i,j}-U(x_i,t_j)|$ over time (log scale)</span></div>
+    <canvas id="cErr" class="c-err"></canvas>
+   </div>
+   <div class="ctl">
+    <div class="btns" id="presets">
+     <button data-m="20" data-k="0.1" class="on">Case a)</button>
+     <button data-m="10" data-k="0.05">Case b)</button>
+     <button data-m="20" data-l="1">λ = 1</button>
+     <button data-m="20" data-l="1.1">λ = 1.1</button>
+    </div>
+    <div><label for="sM">Subintervals in x: m <output id="oM"></output></label><input type="range" id="sM" min="4" max="80" step="1"></div>
+    <div><label for="sL">Courant number λ = k/h <output id="oL"></output></label><input type="range" id="sL" min="0.05" max="1.25" step="0.001"></div>
+    <div><label for="sT">Time t <output id="oT"></output></label><input type="range" id="sT" min="0" max="1000" step="1" value="0"></div>
+    <div class="btns"><button id="play" class="pri">▶ Play</button><button id="to05">Go to t = 0.5</button></div>
+    <div class="stats">
+     <div class="stat"><b id="vh"></b><span>step h = π/m</span></div>
+     <div class="stat"><b id="vk"></b><span>step k = λh</span></div>
+     <div class="stat"><b id="ve"></b><span>current maximum error</span></div>
+     <div class="stat"><b id="vj"></b><span>time level j</span></div>
+    </div>
+    <div id="vs"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="abstract" class="alt">
+ <div class="wrap read">
+  <h2>Abstract</h2>
+  <p>This project studies the numerical solution of the one-dimensional wave equation $u_{tt}=u_{xx}$ on $0&lt;x&lt;\pi$, with fixed ends and initial conditions $u(x,0)=\sin x$, $u_t(x,0)=0$. We use <b>Algorithm 2.1</b> (the explicit scheme with central differences) for two grid choices: a) $h=\pi/20,\ k=0.1$ and b) $h=\pi/10,\ k=0.05$. The results are compared with the exact solution $U(x,t)=\cos t\,\sin x$ at $t=0.5$.</p>
+  <p>Besides the implementation, the project gives the theory behind the method: classification of the equation, its physical origin, d'Alembert's formula and separation of variables, consistency, von Neumann stability (the CFL condition) and convergence through the Lax equivalence theorem. As an original result, we derive a <b>closed-form formula for the numerical solution</b>, which predicts the error to within $10^{-15}$.</p>
+  <div class="two" style="margin-top:18px">
+   <div class="stat"><b>1.466 · 10<sup>−4</sup></b><span>maximum error at t = 0.5, case a)</span></div>
+   <div class="stat"><b>9.581 · 10<sup>−4</sup></b><span>maximum error at t = 0.5, case b)</span></div>
+  </div>
+  <p class="note" style="margin-top:14px"><b>Keywords:</b> wave equation, hyperbolic equation, finite differences, explicit scheme, CFL condition, von Neumann analysis, truncation error, convergence.</p>
+  <h3>Aims</h3>
+  <ol>
+   <li>State the problem and prove that $U(x,t)=\cos t\sin x$ is its unique solution.</li>
+   <li>Present the theory of the explicit scheme for the wave equation.</li>
+   <li>Apply Algorithm 2.1 to cases a) and b) and compare with the exact solution at $t=0.5$.</li>
+   <li>Explain the size of the observed error theoretically.</li>
+   <li>Verify the order of convergence and the stability condition numerically.</li>
+   <li>Illustrate the procedure with plots and animations.</li>
+  </ol>
+ </div>
+</section>
+
+<section id="problem">
+ <div class="wrap read">
+  <h2>Problem statement</h2>
+  <p>Using Algorithm 2.1 with <b>a)</b> $h=\pi/20,\ k=0.1$ and <b>b)</b> $h=\pi/10,\ k=0.05$, approximate the solution of</p>
+  <div class="eq">$$\frac{\partial^2u}{\partial t^2}-\frac{\partial^2u}{\partial x^2}=0,\qquad 0&lt;x&lt;\pi,\ t&gt;0 \tag{P.1}$$</div>
+  <div class="eq">$$u(0,t)=u(\pi,t)=0,\qquad u(x,0)=\sin x,\qquad \frac{\partial u}{\partial t}(x,0)=0. \tag{P.2}$$</div>
+  <p>Compare the results with the exact solution $U(x,t)=\cos t\,\sin x$ at $t=0.5$. In the textbook's general form, $u_{tt}=\alpha^2u_{xx}$ on $0&lt;x&lt;l$; here $\alpha=1$, $l=\pi$, $f(x)=\sin x$, $g(x)=0$.</p>
+  <div class="tw scroll"><table class="stack">
+   <caption>Table 2. Notation used in this work</caption>
+   <thead><tr><th>Symbol</th><th>Meaning</th><th>Value</th></tr></thead>
+   <tbody>
+    <tr><td>$u(x,t)$</td><td>displacement of point $x$ of the string at time $t$</td><td>unknown</td></tr>
+    <tr><td>$\alpha$</td><td>wave speed</td><td>1</td></tr>
+    <tr><td>$l$</td><td>length of the string</td><td>$\pi$</td></tr>
+    <tr><td>$f(x),\ g(x)$</td><td>initial position and velocity</td><td>$\sin x$, 0</td></tr>
+    <tr><td>$h,\ k$</td><td>step in $x$ and in $t$</td><td>see Table 5</td></tr>
+    <tr><td>$m,\ N$</td><td>number of subintervals in $x$ and $t$</td><td>$m=\pi/h$, $N=0.5/k$</td></tr>
+    <tr><td>$w_{i,j}$</td><td>approximation of $u(x_i,t_j)$</td><td>algorithm output</td></tr>
+    <tr><td>$\lambda$</td><td>Courant number $\alpha k/h$</td><td>0.637 (a), 0.159 (b)</td></tr>
+   </tbody></table></div>
+ </div>
+</section>
+
+<section id="theory" class="alt">
+ <div class="wrap read">
+  <h2>Theory</h2>
+  <h3>Classification</h3>
+  <p>A linear second-order equation $a\,u_{xx}+2b\,u_{xt}+c\,u_{tt}+\dots=F$ is classified by the discriminant $\Delta=b^2-ac$.</p>
+  <div class="tw scroll"><table>
+   <caption>Table 3. Classification. Our problem is hyperbolic.</caption>
+   <thead><tr><th>Discriminant</th><th>Type</th><th>Example</th><th>Typical conditions</th></tr></thead>
+   <tbody>
+    <tr><td>$b^2-ac&lt;0$</td><td>elliptic</td><td>Laplace</td><td>boundary conditions on the whole contour</td></tr>
+    <tr><td>$b^2-ac=0$</td><td>parabolic</td><td>heat</td><td>1 initial condition + boundary</td></tr>
+    <tr style="background:color-mix(in srgb,var(--acc) 14%,transparent)"><td>$b^2-ac&gt;0$</td><td><b>hyperbolic</b></td><td><b>wave</b></td><td><b>2 initial conditions + boundary</b></td></tr>
+   </tbody></table></div>
+  <p>For $u_{xx}-u_{tt}=0$: $a=1,\ b=0,\ c=-1$, so $\Delta=1&gt;0$. Information travels at finite speed along characteristics, and two initial conditions are needed.</p>
+
+  <h3>Physical origin: the vibrating string</h3>
+  <p>For a string with density $\rho$ and tension $\tau$, Newton's second law for the piece $[x,x+\Delta x]$ gives</p>
+  <div class="eq">$$\rho\,\Delta x\,u_{tt}=\tau\,[u_x(x+\Delta x,t)-u_x(x,t)]\ \Rightarrow\ u_{tt}=\alpha^2u_{xx},\quad \alpha=\sqrt{\tau/\rho}. \tag{T.2}$$</div>
+  <p>The ends are fixed, the initial shape is the arch $\sin x$, and the string is released from rest.</p>
+
+  <h3>Characteristics and d'Alembert's formula</h3>
+  <p>With $\xi=x+\alpha t$, $\eta=x-\alpha t$ the equation becomes $u_{\xi\eta}=0$, so $u=F(x+\alpha t)+G(x-\alpha t)$. With the initial conditions:</p>
+  <div class="eq">$$u(x,t)=\frac{f(x+\alpha t)+f(x-\alpha t)}{2}+\frac1{2\alpha}\int_{x-\alpha t}^{x+\alpha t}g(s)\,ds \tag{T.3}$$</div>
+  <div class="eq">$$u(x,t)=\tfrac12[\sin(x+t)+\sin(x-t)]=\cos t\,\sin x. \tag{T.4}$$</div>
+  <p>The value $u(x,t)$ depends only on the data in $[x-\alpha t,\,x+\alpha t]$, the <b>domain of dependence</b>. This is the basis of the CFL condition.</p>
+
+  <h3>Separation of variables (Fourier series)</h3>
+  <p>With $u=X(x)\Theta(t)$ we get $X_n=\sin nx$, $\mu_n=n^2$ and</p>
+  <div class="eq">$$u=\sum_{n\ge1}(a_n\cos nt+b_n\sin nt)\sin nx,\quad a_n=\frac2\pi\int_0^\pi f\sin nx\,dx,\quad b_n=\frac2{n\pi}\int_0^\pi g\sin nx\,dx. \tag{T.5}$$</div>
+  <p>For $f=\sin x$: $a_1=1$ and all others vanish, so only the <b>first mode</b> is excited and $U=\cos t\sin x$. At $t=0.5$ the amplitude is $\cos 0.5=0.877583$.</p>
+
+  <h3>Energy conservation and well-posedness</h3>
+  <div class="eq">$$E(t)=\frac12\int_0^\pi(u_t^2+\alpha^2u_x^2)\,dx=\text{const.}=\frac\pi4 \tag{T.6}$$</div>
+  <p>Energy conservation gives uniqueness; together with (T.3) the problem is <b>well-posed in the sense of Hadamard</b>. The exact solution is a standing wave with period $2\pi$: any deviation of the numerical solution is an error of the method.</p>
+
+  <h3>Approximating derivatives</h3>
+  <div class="eq">$$u''(x)=\frac{u(x+h)-2u(x)+u(x-h)}{h^2}-\frac{h^2}{12}u^{(4)}(\zeta) \tag{T.7}$$</div>
+  <p>A second-order approximation: halving $h$ cuts the error by about a factor of four.</p>
+
+  <h3>The grid and the explicit scheme</h3>
+  <p>Nodes $x_i=ih$, $t_j=jk$. With $\lambda=\alpha k/h$ we get</p>
+  <div class="eq">$$w_{i,j+1}=2(1-\lambda^2)\,w_{i,j}+\lambda^2(w_{i+1,j}+w_{i-1,j})-w_{i,j-1}. \tag{2.6}$$</div>
+  <p>A three-level scheme with no linear system to solve. In matrix form $\mathbf w^{(j+1)}=A\mathbf w^{(j)}-\mathbf w^{(j-1)}$, with $A$ tridiagonal ($2(1-\lambda^2)$ on the diagonal, $\lambda^2$ off it).</p>
+
+  <h3>The first time level</h3>
+  <div class="eq">$$w_{i,1}=(1-\lambda^2)f(x_i)+\frac{\lambda^2}2[f(x_{i+1})+f(x_{i-1})]+k\,g(x_i) \tag{2.12}$$</div>
+  <p>This keeps second-order accuracy; the simpler $w_{i,1}=f(x_i)+kg(x_i)$ would lower it.</p>
+
+  <h3>Consistency and truncation error</h3>
+  <div class="eq">$$\tau_{i,j}=\frac{\alpha^2h^2}{12}(\lambda^2-1)\,u_{xxxx}+O(h^4) \tag{T.8}$$</div>
+  <p>The scheme is consistent of order $O(h^2+k^2)$. For $\lambda=1$ the leading term vanishes: the nodes lie on the characteristics and the scheme is exact.</p>
+
+  <h3>Stability: von Neumann and the CFL condition</h3>
+  <p>With $w_{i,j}=\xi^j e^{\mathrm i\theta i}$:</p>
+  <div class="eq">$$\xi^2-2\beta\xi+1=0,\qquad \beta=1-2\lambda^2\sin^2\frac\theta2 \tag{T.9}$$</div>
+  <p>If $|\beta|\le1$ then $|\xi|=1$; if $\beta&lt;-1$ one root has $|\xi|&gt;1$ and the solution blows up. The condition for every $\theta$ is</p>
+  <div class="eq">$$\boxed{\lambda=\frac{\alpha k}{h}\le1} \tag{T.10}$$</div>
+  <p><b>Courant–Friedrichs–Lewy (1928):</b> the numerical domain of dependence must contain the exact one: in one time step the wave must not travel more than one node.</p>
+
+  <h3>Convergence: the Lax theorem</h3>
+  <p>For a well-posed linear problem and a consistent scheme, stability is necessary and sufficient for convergence. So for fixed $\lambda\le1$ the global error is $O(h^2+k^2)$; for $\lambda&gt;1$ there is no convergence.</p>
+
+  <h3>The exact numerical solution (original analysis)</h3>
+  <p>Since $\sin x_{i+1}+\sin x_{i-1}=2\cos h\sin x_i$, we look for $w_{i,j}=A_j\sin x_i$. This gives the Chebyshev recurrence $A_{j+1}=2\beta A_j-A_{j-1}$, $A_0=1$, $A_1=\beta$, so</p>
+  <div class="eq">$$\boxed{w_{i,j}=\cos(\tilde\omega\,t_j)\,\sin x_i,\qquad \cos(\tilde\omega k)=1-2\lambda^2\sin^2\frac h2} \tag{T.11}$$</div>
+  <div class="eq">$$w_{i,j}-U(x_i,t_j)\approx\frac{h^2}{24}(1-\lambda^2)\,t_j\sin t_j\,\sin x_i \tag{T.12}$$</div>
+  <div class="box">Formula (T.12) explains why the error is <b>positive</b>, <b>largest at $x=\pi/2$</b> and <b>grows with time</b>, and why case b) is less accurate even though its $k$ is smaller.</div>
+ </div>
+</section>
+
+<section id="algorithm">
+ <div class="wrap">
+  <h2>Algorithm 2.1, step by step</h2>
+  <div class="two">
+   <ol class="steps">
+    <li><b>1</b><span>Input: $l=\pi$, $T=0.5$, $\alpha=1$, numbers of subintervals $m$ and $N$.</span></li>
+    <li><b>2</b><span>$h=l/m$, $k=T/N$, $\lambda=\alpha k/h$. Check $\lambda\le1$.</span></li>
+    <li><b>3</b><span>Boundary conditions: $w_{0,j}=w_{m,j}=0$.</span></li>
+    <li><b>4</b><span>$w_{i,0}=\sin x_i$; $w_{i,1}$ from formula (2.12).</span></li>
+    <li><b>5</b><span>For $j=1,\dots,N-1$, $i=1,\dots,m-1$: $w_{i,j+1}$ from (2.6).</span></li>
+    <li><b>6–7</b><span>Output: $x_i$ and $w_{i,N}$. STOP. Cost $O(mN)$.</span></li>
+   </ol>
+   <div class="card">
+    <div class="legend"><span><i style="background:#9aa5b1;height:9px;width:9px;border-radius:50%"></i>boundary</span><span><i style="background:#2e75b6;height:9px;width:9px;border-radius:50%"></i>$t=0$</span><span><i style="background:#e67e22;height:9px;width:9px;border-radius:50%"></i>$j=1$ (2.12)</span><span><i style="background:#2b8a3e;height:9px;width:9px;border-radius:50%"></i>scheme (2.6)</span><span><i style="background:#c92a2a;height:9px;width:9px;border-radius:50%"></i>being computed</span></div>
+    <canvas id="cGrid" class="c-grid"></canvas>
+    <div class="readout" id="gRead"></div>
+    <div class="btns"><button id="gPlay" class="pri">▶ Play</button><button id="gStep">Next step</button><button id="gReset">Restart</button></div>
+    <p class="note">The grid of case b): $m=10$, $N=10$. The red node is computed from the four nodes joined to it.</p>
+   </div>
+  </div>
+  <div class="read">
+  <h3>Parameters and a hand calculation</h3>
+  <div class="tw scroll"><table>
+   <caption>Table 5. Grid parameters for the two cases</caption>
+   <thead><tr><th>Case</th><th>h</th><th>k</th><th>m</th><th>N</th><th>λ</th><th>λ²</th><th>CFL</th></tr></thead>
+   <tbody>
+    <tr><td>a)</td><td>π/20</td><td>0.1</td><td>20</td><td>5</td><td>0.636620</td><td>0.405285</td><td><span class="badge ok">λ &lt; 1 ✓</span></td></tr>
+    <tr><td>b)</td><td>π/10</td><td>0.05</td><td>10</td><td>10</td><td>0.159155</td><td>0.025330</td><td><span class="badge ok">λ &lt; 1 ✓</span></td></tr>
+   </tbody></table></div>
+  <p>Case b): $1-\lambda^2=0.974670$, $\lambda^2/2=0.012665$, $2(1-\lambda^2)=1.949339$.</p>
+  <p><b>$j=0$:</b> $w_{1,0}=\sin\frac{\pi}{10}=0.309017$, $w_{2,0}=0.587785$, $w_{3,0}=0.809017$.</p>
+  <p><b>$j=1$:</b> $w_{1,1}=0.974670\cdot0.309017+0.012665\cdot(0.587785+0)=0.308634$ (exact $0.308631$).</p>
+  <p><b>$j=2$:</b> $w_{1,2}=1.949339\cdot0.308634+0.025330\cdot(0.587057+0)-0.309017=0.307486$ (exact $0.307473$).</p>
+  <p>Case a): $w_{1,1}=0.155654$ (exact $0.155653$), $w_{1,2}=0.153320$ (exact $0.153316$). Check with (T.11): $\beta=0.998760$ and $w_{1,1}=\beta\sin(\pi/10)=0.308634$, the same as by hand.</p>
+  </div>
+ </div>
+</section>
+
+<section id="results" class="alt">
+ <div class="wrap">
+  <h2>Results at t = 0.5: case a) is 6.5 times more accurate</h2>
+  <p class="lead">The error column goes from green (small error) to red (larger error). Every value is computed on this page with the same algorithm as the Python program.</p>
+  <div class="two">
+   <div class="card"><div class="legend"><span><i style="background:var(--ink)"></i>exact</span><span><i style="background:var(--acc)"></i>a) h = π/20, k = 0.1</span><span><i style="background:var(--b)"></i>b) h = π/10, k = 0.05</span></div><canvas id="cSol" class="c-sm"></canvas><p class="note">Solutions at t = 0.5. The curves almost coincide.</p></div>
+   <div class="card"><div class="legend"><span><i style="background:var(--acc)"></i>error a)</span><span><i style="background:var(--b)"></i>error b)</span></div><canvas id="cAbs" class="c-sm"></canvas><p class="note">The absolute error follows the shape of $\sin x$, as (T.12) predicts.</p></div>
+  </div>
+  <div class="btns" style="margin-top:24px" id="tabs"><button class="on" data-c="a">Table 6: case a)</button><button data-c="b">Table 7: case b)</button></div>
+  <div class="tw scroll" id="tRes"></div>
+  <div class="two">
+   <div class="tw scroll" id="tCmp"></div>
+   <div class="tw scroll" id="tPred"></div>
+  </div>
+  <p class="read">The results are symmetric about $x=\pi/2$. The closed form (T.11) reproduces the program to $\sim10^{-15}$, and the approximation (T.12) is off by less than 0.3%.</p>
+  <figure class="read" style="max-width:100%"><img src="img/fig3_siperfaqet.png" alt="Surfaces u(x,t) for cases a), b) and the exact solution" loading="lazy"><figcaption>Figure 5. The surface $u(x,t)$ for $0\le t\le0.5$ in all three cases (axis labels in Albanian: "Zgjidhja e saktë" means exact solution).</figcaption></figure>
+ </div>
+</section>
+
+<section id="convergence">
+ <div class="wrap">
+  <h2>Convergence: slope 2 confirms second order</h2>
+  <p class="lead">Keep $\lambda$ fixed and halve $h$. The observed order is $p=\log_2(E_h/E_{h/2})$. Change $\lambda$: at $\lambda=1$ the error drops to round-off level.</p>
+  <div class="two">
+   <div class="card">
+    <div class="ctl" style="margin-bottom:10px"><div><label for="sCL">Fixed λ <output id="oCL"></output></label><input type="range" id="sCL" min="0.05" max="1" step="0.001"></div>
+    <div class="btns"><button id="cDef">λ = 1/(2π) as in the report</button></div></div>
+    <div class="legend"><span><i style="background:var(--acc)"></i>observed error</span><span><i style="background:var(--bad)"></i>slope 2, $O(h^2)$</span></div>
+    <canvas id="cConv" class="c-sm"></canvas>
+   </div>
+   <div class="tw scroll" id="tConv" style="margin:0"></div>
+  </div>
+ </div>
+</section>
+
+<section id="cfl" class="alt">
+ <div class="wrap">
+  <h2>The CFL condition: above λ = 1 the solution blows up</h2>
+  <p class="lead">Same $h=\pi/20$, integrated to $t\approx10$. Left, the stable scheme; right, the one that breaks the condition. Round-off errors ($\sim10^{-16}$) in the high-frequency modes grow at every step.</p>
+  <div class="ctl" style="max-width:760px;margin:14px 0">
+   <div class="two" style="gap:14px">
+    <div><label for="sC1">λ left <output id="oC1"></output></label><input type="range" id="sC1" min="0.3" max="1" step="0.01" value="0.9"></div>
+    <div><label for="sC2">λ right <output id="oC2"></output></label><input type="range" id="sC2" min="1" max="1.3" step="0.01" value="1.1"></div>
+   </div>
+   <div class="btns"><button id="cPlay" class="pri">▶ Play</button><span id="cT" style="align-self:center;font-variant-numeric:tabular-nums"></span></div>
+  </div>
+  <div class="two">
+   <div class="card"><div id="c1lab" class="legend"></div><canvas id="cS1" class="c-sm"></canvas></div>
+   <div class="card"><div id="c2lab" class="legend"></div><canvas id="cS2" class="c-sm"></canvas></div>
+  </div>
+  <div class="two" style="margin-top:20px">
+   <div class="card"><div class="legend"><span>Amplification factor $\max|\xi(\theta)|$ for the right-hand λ (T.9). Above 1 means growth.</span></div><canvas id="cXi" class="c-sm"></canvas></div>
+   <div class="tw scroll" id="tCfl" style="margin:0"></div>
+  </div>
+ </div>
+</section>
+
+<section id="animations">
+ <div class="wrap">
+  <h2>Animations</h2>
+  <div class="gifs">
+   <figure><img src="img/wave_cfl_stable_vs_unstable.gif" alt="Stable scheme versus unstable scheme" loading="lazy"><figcaption><b>Stable vs unstable.</b> $\lambda=0.9$ follows the exact solution for the whole run; $\lambda=1.1$ develops a zig-zag that grows until it blows up.</figcaption></figure>
+   <figure><img src="img/anim2_string_en.gif" alt="The vibrating string over one period" loading="lazy"><figcaption><b>The vibrating string.</b> Cases a) and b) against the exact solution for $0\le t\le2\pi$, with the maximum error growing over time (phase error).</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section id="conclusions" class="alt">
+ <div class="wrap read">
+  <h2>Conclusions</h2>
+  <ol>
+   <li>Algorithm 2.1 approximates the solution very well: the maximum error at $t=0.5$ is $1.466\cdot10^{-4}$ (a) and $9.581\cdot10^{-4}$ (b), both at $x=\pi/2$.</li>
+   <li>Case a) is about 6.5 times more accurate: smaller $h$ (the error depends on $h^2$) and $\lambda=0.637$ closer to 1 than $\lambda=0.159$. Shrinking $k$ alone does not improve accuracy.</li>
+   <li>The closed form (T.11) fully explains the sign, shape and size of the error and matches the program to $10^{-15}$.</li>
+   <li>The convergence study confirmed the second order $O(h^2+k^2)$.</li>
+   <li>The experiment with $\lambda&gt;1$ confirmed the CFL condition $\lambda\le1$; at $\lambda=1$ the scheme gives exact values.</li>
+   <li>In practice, choose $\lambda$ as close to 1 as possible, but not above it.</li>
+  </ol>
+  <h3>References</h3>
+  <ol class="note">
+   <li>F. Hoxha. Course textbook, Chapter 2 (hyperbolic equations), Algorithm 2.1, p. 64.</li>
+   <li>R. L. Burden, J. D. Faires. <i>Numerical Analysis</i>, 9th ed., 2011. Sec. 12.3.</li>
+   <li>J. C. Strikwerda. <i>Finite Difference Schemes and PDEs</i>, 2nd ed. SIAM, 2004.</li>
+   <li>R. J. LeVeque. <i>Finite Difference Methods for ODEs and PDEs</i>. SIAM, 2007.</li>
+   <li>L. C. Evans. <i>Partial Differential Equations</i>, 2nd ed. AMS, 2010.</li>
+   <li>R. Courant, K. Friedrichs, H. Lewy. <i>Math. Annalen</i> 100 (1928), 32–74.</li>
+   <li>P. D. Lax, R. D. Richtmyer. <i>Comm. Pure Appl. Math.</i> 9 (1956), 267–293.</li>
+  </ol>
+ </div>
+</section>
+
+<section id="code">
+ <div class="wrap read">
+  <h2>The Python program</h2>
+  <div class="codehead"><span class="note">detyra1/detyra1.py: the main function</span><button id="copy">Copy code</button></div>
+<pre id="code-block"><code>import numpy as np
+
+def f(x): return np.sin(x)          # initial position u(x,0)
+def g(x): return 0.0 * x            # initial velocity u_t(x,0)
+def U_exact(x, t): return np.cos(t) * np.sin(x)
+
+def algorithm_2_1(l, T, alpha, h, k):
+    m = int(round(l / h)); N = int(round(T / k)); lam = alpha * k / h
+    x = np.linspace(0, l, m + 1); t = np.linspace(0, T, N + 1)
+    w = np.zeros((N + 1, m + 1))
+    w[0, :] = f(x); w[0, 0] = w[0, m] = 0.0           # steps 3-4
+    for i in range(1, m):                              # formula (2.12)
+        w[1, i] = (1 - lam**2) * f(x[i]) + lam**2 / 2 * (f(x[i+1]) + f(x[i-1])) + k * g(x[i])
+    for j in range(1, N):                              # scheme (2.6)
+        for i in range(1, m):
+            w[j+1, i] = 2*(1 - lam**2)*w[j, i] + lam**2*(w[j, i+1] + w[j, i-1]) - w[j-1, i]
+    return x, t, w, lam
+
+for name, (h, k) in {"a": (np.pi/20, 0.1), "b": (np.pi/10, 0.05)}.items():
+    x, t, w, lam = algorithm_2_1(np.pi, 0.5, 1.0, h, k)
+    print(name, lam, np.abs(w[-1] - U_exact(x, 0.5)).max())</code></pre>
+ </div>
+</section>
+<footer><div class="wrap">Erjona Cenkollari · PDE project, Assignment 1 · December 2026</div></footer>
+
+<script src="katex/katex.min.js"></script>
+<script src="katex/auto-render.min.js"></script>
+<script>
+{
+const PI=Math.PI,$=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
+function renderMath(el){if(window.renderMathInElement)renderMathInElement(el||document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}
+
+// ---------- Algoritmi 2.1 ----------
+function solve(m,lam,steps){
+  const h=PI/m,k=lam*h,x=[];for(let i=0;i<=m;i++)x.push(i*h);
+  const W=[],l2=lam*lam;
+  const w0=new Float64Array(m+1);for(let i=1;i<m;i++)w0[i]=Math.sin(x[i]);W.push(w0);
+  const w1=new Float64Array(m+1);for(let i=1;i<m;i++)w1[i]=(1-l2)*Math.sin(x[i])+l2/2*(Math.sin(x[i+1])+Math.sin(x[i-1]));W.push(w1);
+  for(let j=1;j<steps;j++){const a=W[j],b=W[j-1],c=new Float64Array(m+1);let big=0;
+    for(let i=1;i<m;i++){c[i]=2*(1-l2)*a[i]+l2*(a[i+1]+a[i-1])-b[i];const v=Math.abs(c[i]);if(v>big)big=v}
+    W.push(c);if(!(big<1e250))break}
+  return {h,k,x,W,lam,m};
+}
+const maxErr=(S,j)=>{const t=j*S.k,c=Math.cos(t);let e=0;for(let i=0;i<=S.m;i++){const d=Math.abs(S.W[j][i]-c*Math.sin(S.x[i]));if(!(d<=e))e=d}return e};
+const maxAbs=w=>{let e=0;for(const v of w){const a=Math.abs(v);if(!(a<=e))e=a}return e};
+
+// ---------- formatim ----------
+const sup=s=>s.replace('-','−');
+function fe(v,d=3){if(!isFinite(v))return '∞';if(v===0)return '0';const e=Math.floor(Math.log10(Math.abs(v)));if(e>=-2&&e<4)return v.toFixed(Math.max(0,d+1-Math.max(e,0)));const m=v/10**e;return m.toFixed(d)+' · 10<sup>'+sup(String(e))+'</sup>'}
+function heat(v,lo,hi){if(v<=0)return '';const t=Math.min(1,Math.max(0,(Math.log10(v)-lo)/(hi-lo)));const hue=130-130*t;return `background:hsl(${hue} 70% 50% / .28)`}
+
+// ---------- kanavaca ----------
+function cv(c){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.font='12px Inter,sans-serif';return {g,w,h}}
+function axes(o,P,xl,yl,xt,yt,ylog){const {g}=o;g.strokeStyle=css('--line');g.fillStyle=css('--mut');g.lineWidth=1;
+  for(const [v,s] of yt){const y=P.Y(v);g.beginPath();g.moveTo(P.l,y);g.lineTo(P.r,y);g.stroke();g.textAlign='right';g.textBaseline='middle';g.fillText(s,P.l-6,y)}
+  for(const [v,s] of xt){const x=P.X(v);g.textAlign='center';g.textBaseline='top';g.fillText(s,x,P.b+5)}
+  g.textAlign='right';g.textBaseline='bottom';if(xl)g.fillText(xl,P.r,P.b-3)}
+function frame(o,x0,x1,y0,y1,pad={l:52,r:12,t:10,b:24}){const P={l:pad.l,r:o.w-pad.r,t:pad.t,b:o.h-pad.b};P.X=v=>P.l+(v-x0)/(x1-x0)*(P.r-P.l);P.Y=v=>P.b-(v-y0)/(y1-y0)*(P.b-P.t);return P}
+function line(g,pts,col,wd=2,dash){g.save();g.strokeStyle=col;g.lineWidth=wd;if(dash)g.setLineDash(dash);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.restore()}
+function dots(g,pts,col,r=3.5){g.fillStyle=col;for(const [x,y] of pts){g.beginPath();g.arc(x,y,r,0,7);g.fill()}}
+const piT=[[0,'0'],[PI/4,'π/4'],[PI/2,'π/2'],[3*PI/4,'3π/4'],[PI,'π']];
+
+// ---------- Simulimi kryesor ----------
+const TMAX=4*PI;
+let st={m:20,lam:0.1/(PI/20),t:0,S:null,play:false};
+function recompute(){const k=st.lam*PI/st.m;st.S=solve(st.m,st.lam,Math.ceil(TMAX/k)+1);
+  const S=st.S;S.err=S.W.map((_,j)=>maxErr(S,j));}
+function syncCtl(){$('sM').value=st.m;$('sL').value=st.lam;$('oM').textContent=st.m;$('oL').textContent=st.lam.toFixed(4)}
+function drawSim(){
+  const S=st.S;const jmax=S.W.length-1;let j=Math.min(jmax,Math.round(st.t/S.k));const t=j*S.k;
+  $('oT').textContent=t.toFixed(3);$('tlab').textContent='t = '+t.toFixed(3);
+  $('vh').textContent=S.h.toFixed(4);$('vk').textContent=S.k.toFixed(4);$('vj').textContent=j;
+  const e=S.err[j];$('ve').innerHTML=fe(e,2);
+  const unst=st.lam>1+1e-9;const w=S.W[j],mA=maxAbs(w);
+  $('vs').innerHTML=unst?`<span class="badge bad">λ = ${st.lam.toFixed(3)} &gt; 1: unstable</span> <span class="note">max|w| = ${fe(mA,2)}</span>`:`<span class="badge ok">λ ≤ 1: CFL condition holds</span>`;
+  // main
+  let o=cv($('cMain'));const P=frame(o,0,PI,-1.25,1.25,{l:40,r:12,t:10,b:24});
+  axes(o,P,'x',null,piT,[[-1,'−1'],[-.5,'−0.5'],[0,'0'],[.5,'0.5'],[1,'1']]);
+  const ex=[];for(let n=0;n<=200;n++){const x=PI*n/200;ex.push([P.X(x),P.Y(Math.cos(t)*Math.sin(x))])}
+  o.g.save();o.g.beginPath();o.g.rect(P.l,P.t-4,P.r-P.l,P.b-P.t+8);o.g.clip();
+  line(o.g,ex,css('--ink'),2.2);
+  const np=[];for(let i=0;i<=S.m;i++)np.push([P.X(S.x[i]),P.Y(Math.max(-9,Math.min(9,w[i])))]);
+  line(o.g,np,unst?css('--bad'):css('--acc'),1,[3,3]);dots(o.g,np,unst?css('--bad'):css('--acc'),S.m>50?2.5:3.8);o.g.restore();
+  // err
+  o=cv($('cErr'));const Q=frame(o,0,TMAX,-17,3,{l:40,r:12,t:6,b:22});
+  axes(o,Q,'t',null,[[0,'0'],[PI,'π'],[2*PI,'2π'],[3*PI,'3π'],[4*PI,'4π']],[[-16,'10⁻¹⁶'],[-12,'10⁻¹²'],[-8,'10⁻⁸'],[-4,'10⁻⁴'],[0,'1']]);
+  const ep=[];for(let q=0;q<=jmax;q++){ep.push([Q.X(q*S.k),Q.Y(Math.max(-17,Math.min(3,Math.log10(S.err[q]||1e-17))))])}
+  line(o.g,ep,unst?css('--bad'):css('--acc'),1.8);
+  o.g.strokeStyle=css('--mut');o.g.setLineDash([4,4]);o.g.beginPath();o.g.moveTo(Q.X(t),Q.t);o.g.lineTo(Q.X(t),Q.b);o.g.stroke();o.g.setLineDash([]);
+}
+function setT(t){st.t=t;$('sT').value=Math.round(t/TMAX*1000);drawSim()}
+$('sM').oninput=e=>{st.m=+e.target.value;$('oM').textContent=st.m;clearPre();recompute();drawSim()};
+$('sL').oninput=e=>{st.lam=+e.target.value;$('oL').textContent=st.lam.toFixed(4);clearPre();recompute();drawSim()};
+$('sT').oninput=e=>{st.t=e.target.value/1000*TMAX;drawSim()};
+function clearPre(){document.querySelectorAll('#presets button').forEach(b=>b.classList.remove('on'))}
+document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>{clearPre();b.classList.add('on');st.m=+b.dataset.m;st.lam=b.dataset.k?(+b.dataset.k)/(PI/st.m):+b.dataset.l;syncCtl();recompute();setT(b.dataset.l==='1.1'?0:0.5)});
+$('to05').onclick=()=>setT(0.5);
+let last=0;
+function loop(ts){if(!st.play)return;const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;let t=st.t+dt*1.2;if(t>TMAX)t=0;setT(t);requestAnimationFrame(loop)}
+$('play').onclick=()=>{st.play=!st.play;$('play').textContent=st.play?'❚❚ Pause':'▶ Play';last=0;if(st.play)requestAnimationFrame(loop)};
+syncCtl();recompute();setT(0.5);
+
+// ---------- Rrjeta (Animacioni 1 interaktiv) ----------
+const G={m:10,N:10,S:solve(10,0.05/(PI/10),10),seq:[],p:0,play:false,tm:null};
+(()=>{G.seq.push({k:'init'},{k:'first'});for(let j=1;j<G.N;j++)for(let i=1;i<G.m;i++)G.seq.push({k:'node',j,i});G.seq.push({k:'done'})})();
+function drawGrid(){
+  const o=cv($('cGrid')),{g}=o,P=frame(o,0,G.m,0,G.N,{l:44,r:14,t:12,b:26});const s=G.seq[G.p];
+  g.strokeStyle=css('--line');for(let j=0;j<=G.N;j++){g.beginPath();g.moveTo(P.l,P.Y(j));g.lineTo(P.r,P.Y(j));g.stroke()}
+  for(let i=0;i<=G.m;i++){g.beginPath();g.moveTo(P.X(i),P.t);g.lineTo(P.X(i),P.b);g.stroke()}
+  g.fillStyle=css('--mut');g.textAlign='right';g.textBaseline='middle';for(let j=0;j<=G.N;j+=2)g.fillText('t='+(j*.05).toFixed(2),P.l-5,P.Y(j));
+  g.textAlign='center';g.textBaseline='top';g.fillText('i = 0 … 10   (x = iπ/10)',(P.l+P.r)/2,P.b+6);
+  const known=(i,j)=>{if(i===0||i===G.m)return 1;if(s.k==='init')return j===0;if(s.k==='first')return j<=1;if(s.k==='done')return 1;return j<=s.j||(j===s.j+1&&i<=s.i)};
+  if(s.k==='node'){g.strokeStyle='#c92a2a';g.lineWidth=2;for(const [a,b] of [[s.i,s.j],[s.i-1,s.j],[s.i+1,s.j],[s.i,s.j-1]]){g.beginPath();g.moveTo(P.X(s.i),P.Y(s.j+1));g.lineTo(P.X(a),P.Y(b));g.stroke()}g.lineWidth=1}
+  for(let j=0;j<=G.N;j++)for(let i=0;i<=G.m;i++){let c;
+    if(!known(i,j))c=null;else if(i===0||i===G.m)c='#9aa5b1';else if(j===0)c='#2e75b6';else if(j===1)c='#e67e22';else c='#2b8a3e';
+    if(s.k==='node'&&i===s.i&&j===s.j+1)c='#c92a2a';
+    g.beginPath();g.arc(P.X(i),P.Y(j),c?5.5:3,0,7);if(c){g.fillStyle=c;g.fill()}else{g.strokeStyle=css('--mut');g.stroke()}}
+  const W=G.S.W;let r='';
+  if(s.k==='init')r='Steps 3–4: boundary values $w_{0,j}=w_{10,j}=0$ and level $t=0$: $w_{i,0}=\\sin x_i$.';
+  else if(s.k==='first')r='Step 4: level $j=1$ from formula (2.12), e.g. $w_{1,1}='+W[1][1].toFixed(6)+'$.';
+  else if(s.k==='done')r='Done: $w_{5,10}='+W[10][5].toFixed(6)+'$, exact $U(\\pi/2,0.5)='+Math.cos(.5).toFixed(6)+'$.';
+  else{const {i,j}=s;r=`$w_{${i},${j+1}}=1.949339\\cdot${W[j][i].toFixed(4)}+0.02533\\,(${W[j][i+1].toFixed(4)}+${W[j][i-1].toFixed(4)})-${W[j-1][i].toFixed(4)}=${W[j+1][i].toFixed(6)}$`}
+  $('gRead').textContent=r;renderMath($('gRead'));
+}
+function gStop(){G.play=false;clearInterval(G.tm);$('gPlay').textContent='▶ Play'}
+$('gStep').onclick=()=>{gStop();G.p=Math.min(G.seq.length-1,G.p+1);drawGrid()};
+$('gReset').onclick=()=>{gStop();G.p=0;drawGrid()};
+$('gPlay').onclick=()=>{if(G.play)return gStop();if(G.p>=G.seq.length-1)G.p=0;G.play=true;$('gPlay').textContent='❚❚ Pause';G.tm=setInterval(()=>{G.p++;if(G.p>=G.seq.length-1){G.p=G.seq.length-1;gStop()}drawGrid()},matchMedia('(prefers-reduced-motion: reduce)').matches?700:260)};
+
+// ---------- Rezultatet ----------
+const A=solve(20,0.1/(PI/20),5),B=solve(10,0.05/(PI/10),10);
+function resTable(S,name){const N=S.W.length-1,w=S.W[N],T=N*S.k;let rows='';
+  for(let i=0;i<=S.m;i++){const u=Math.cos(T)*Math.sin(S.x[i]),e=Math.abs(w[i]-u),ee=i===0||i===S.m?0:e;
+    const lab=i===0?'0':i===S.m?'π':`${i}π/${S.m}`;
+    rows+=`<tr><td>${i}</td><td>${lab} = ${S.x[i].toFixed(6)}</td><td>${(i===0||i===S.m?0:w[i]).toFixed(9)}</td><td>${(i===0||i===S.m?0:u).toFixed(9)}</td><td style="${heat(ee,-5,-3)}">${fe(ee,3)}</td></tr>`}
+  const mx=Math.max(...Array.from(w).map((v,i)=>i&&i<S.m?Math.abs(v-Math.cos(T)*Math.sin(S.x[i])):0));
+  return `<table class="stack"><caption>Table ${name==='a'?6:7}. Results for case ${name}) at t = 0.5 · maximum error ${fe(mx,3)} at x = π/2</caption><thead><tr><th>i</th><th>x<sub>i</sub></th><th>w<sub>i,N</sub> (numerical)</th><th>U(x<sub>i</sub>, 0.5) (exact)</th><th>Absolute error</th></tr></thead><tbody>${rows}</tbody></table>`}
+const showRes=c=>{$('tRes').innerHTML=resTable(c==='a'?A:B,c)};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');showRes(b.dataset.c)});
+showRes('a');
+(()=>{let r='';for(let n=1;n<=5;n++){const a=A.W[5][2*n],b=B.W[10][n],u=Math.cos(.5)*Math.sin(n*PI/10),ea=Math.abs(a-u),eb=Math.abs(b-u);
+  r+=`<tr><td>${n===1?'':n}π/10</td><td>${a.toFixed(6)}</td><td>${b.toFixed(6)}</td><td>${u.toFixed(6)}</td><td style="${heat(ea,-5,-3)}">${fe(ea,2)}</td><td style="${heat(eb,-5,-3)}">${fe(eb,2)}</td><td><b>${(eb/ea).toFixed(1)}</b></td></tr>`}
+  $('tCmp').innerHTML=`<table class="stack"><caption>Table 8. Comparison at the shared nodes</caption><thead><tr><th>x</th><th>Case a)</th><th>Case b)</th><th>Exact</th><th>Error a)</th><th>Error b)</th><th>b)/a)</th></tr></thead><tbody>${r}</tbody></table>`;
+  r='';for(const [n,S] of [['a',A],['b',B]]){const l=S.lam,beta=1-2*l*l*Math.sin(S.h/2)**2,om=Math.acos(beta)/S.k,N=S.W.length-1;
+    const t11=Math.cos(om*.5)-Math.cos(.5),t12=.5*Math.sin(.5)*S.h*S.h/24*(1-l*l),pr=S.W[N][S.m/2]-Math.cos(.5);
+    r+=`<tr><td>${n})</td><td>${l.toFixed(4)}</td><td>${beta.toFixed(8)}</td><td>${om.toFixed(6)}</td><td>${fe(t11,5)}</td><td>${fe(t12,4)}</td><td>${fe(pr,5)}</td></tr>`}
+  $('tPred').innerHTML=`<table class="stack"><caption>Table 9. Error at x = π/2: theory vs program</caption><thead><tr><th>Case</th><th>λ</th><th>β</th><th>ω̃</th><th>(T.11)</th><th>(T.12)</th><th>Program</th></tr></thead><tbody>${r}</tbody></table>`})();
+function drawRes(){
+  let o=cv($('cSol')),P=frame(o,0,PI,0,1,{l:40,r:12,t:10,b:24});axes(o,P,'x',null,piT,[[0,'0'],[.25,'0.25'],[.5,'0.5'],[.75,'0.75'],[1,'1']]);
+  const ex=[];for(let n=0;n<=200;n++){const x=PI*n/200;ex.push([P.X(x),P.Y(Math.cos(.5)*Math.sin(x))])}line(o.g,ex,css('--ink'),2);
+  const pa=A.x.map((x,i)=>[P.X(x),P.Y(A.W[5][i])]),pb=B.x.map((x,i)=>[P.X(x),P.Y(B.W[10][i])]);
+  line(o.g,pa,css('--acc'),1,[4,3]);dots(o.g,pa,css('--acc'),3.5);line(o.g,pb,css('--b'),1,[2,3]);o.g.fillStyle=css('--b');for(const [x,y] of pb)o.g.fillRect(x-3.5,y-3.5,7,7);
+  o=cv($('cAbs'));P=frame(o,0,PI,0,1e-3,{l:56,r:12,t:10,b:24});axes(o,P,'x',null,piT,[[0,'0'],[2.5e-4,'2.5·10⁻⁴'],[5e-4,'5·10⁻⁴'],[7.5e-4,'7.5·10⁻⁴'],[1e-3,'10⁻³']]);
+  const ea=A.x.map((x,i)=>[P.X(x),P.Y(Math.abs(A.W[5][i]-Math.cos(.5)*Math.sin(x))*(i&&i<20))]),eb=B.x.map((x,i)=>[P.X(x),P.Y(Math.abs(B.W[10][i]-Math.cos(.5)*Math.sin(x))*(i&&i<10))]);
+  line(o.g,ea,css('--acc'),2);dots(o.g,ea,css('--acc'),3);line(o.g,eb,css('--b'),2);o.g.fillStyle=css('--b');for(const [x,y] of eb)o.g.fillRect(x-3,y-3,6,6);
+}
+
+// ---------- Konvergjenca ----------
+let cl=1/(2*PI);
+function conv(){const ms=[5,10,20,40,80,160],R=[];
+  for(const m of ms){const h=PI/m,k=cl*h,N=Math.max(1,Math.round(.5/k)),S=solve(m,cl,N);const j=Math.min(N,S.W.length-1);R.push({m,h,k,N,T:j*S.k,e:maxErr(S,j)})}
+  return R}
+function drawConv(){$('oCL').textContent=cl.toFixed(4);$('sCL').value=cl;const R=conv();
+  let r='';R.forEach((q,n)=>{const p=n?Math.log2(R[n-1].e/q.e):null;r+=`<tr><td>${q.m}</td><td>${q.h.toFixed(6)}</td><td>${q.k.toFixed(6)}</td><td>${q.N}</td><td style="${heat(q.e,-6,-2)}">${fe(q.e,3)}</td><td><b>${p===null||!isFinite(p)?'–':p.toFixed(3)}</b></td></tr>`});
+  $('tConv').innerHTML=`<table class="stack"><caption>Table 10. Convergence study with fixed λ = ${cl.toFixed(4)}</caption><thead><tr><th>m</th><th>h = π/m</th><th>k = λh</th><th>N</th><th>E<sub>h</sub></th><th>Order p</th></tr></thead><tbody>${r}</tbody></table>`;
+  const o=cv($('cConv'));const lx=R.map(q=>Math.log10(q.h)),ly=R.map(q=>Math.log10(Math.max(q.e,1e-17)));
+  const y0=Math.floor(Math.min(...ly))-.3,y1=Math.ceil(Math.max(...ly))+.3;const P=frame(o,-1.8,0,y0,y1,{l:52,r:12,t:10,b:24});
+  const yt=[];for(let v=Math.ceil(y0);v<=y1;v+=Math.max(1,Math.round((y1-y0)/5)))yt.push([v,'10'+String(v).replace('-','⁻').replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])]);
+  axes(o,P,'h',null,[[-1.5,'0.03'],[-1,'0.1'],[-.5,'0.32'],[0,'1']],yt);
+  const pts=lx.map((x,i)=>[P.X(x),P.Y(ly[i])]);
+  if(cl<.999)line(o.g,lx.map(x=>[P.X(x),P.Y(ly[0]+2*(x-lx[0]))]),css('--bad'),1.5,[6,4]);
+  line(o.g,pts,css('--acc'),2.2);dots(o.g,pts,css('--acc'),4.5)}
+$('sCL').oninput=e=>{cl=+e.target.value;drawConv()};$('cDef').onclick=()=>{cl=1/(2*PI);drawConv()};
+
+// ---------- CFL ----------
+const C={l1:.9,l2:1.1,t:0,play:false,S1:null,S2:null};
+function cflCompute(){const h=PI/20;C.S1=solve(20,C.l1,Math.ceil(10.3/(C.l1*h)));C.S2=solve(20,C.l2,Math.ceil(10.3/(C.l2*h)));$('oC1').textContent=C.l1.toFixed(2);$('oC2').textContent=C.l2.toFixed(2)}
+function cflPanel(id,lab,S,t){const j=Math.min(S.W.length-1,Math.round(t/S.k)),w=S.W[j],mA=maxAbs(w),e=maxErr(S,j),bad=S.lam>1+1e-9&&mA>1.05;
+  $(lab).innerHTML=`<span>λ = ${S.lam.toFixed(2)} · k = ${S.k.toFixed(4)}</span><span>max|w| = ${fe(mA,2)}</span><span>error = ${fe(e,2)}</span><span class="badge ${bad?'bad':'ok'}">${bad?'blowing up':S.lam>1?'still bounded':'stable'}</span>`;
+  const o=cv($(id)),P=frame(o,0,PI,-1.6,1.6,{l:36,r:10,t:8,b:24});axes(o,P,'x',null,piT,[[-1,'−1'],[0,'0'],[1,'1']]);
+  const tt=j*S.k,ex=[];for(let n=0;n<=120;n++){const x=PI*n/120;ex.push([P.X(x),P.Y(Math.cos(tt)*Math.sin(x))])}
+  o.g.save();o.g.beginPath();o.g.rect(P.l,P.t,P.r-P.l,P.b-P.t);o.g.clip();line(o.g,ex,css('--ink'),2);
+  const np=S.x.map((x,i)=>[P.X(x),P.Y(Math.max(-50,Math.min(50,w[i])))]);const c=bad?css('--bad'):css('--acc');line(o.g,np,c,1.4);dots(o.g,np,c,3);o.g.restore()}
+function drawCfl(){$('cT').textContent='t = '+C.t.toFixed(2);cflPanel('cS1','c1lab',C.S1,C.t);cflPanel('cS2','c2lab',C.S2,C.t);
+  const o=cv($('cXi')),P=frame(o,0,PI,0,3,{l:36,r:10,t:8,b:24});axes(o,P,'θ',null,piT,[[0,'0'],[1,'1'],[2,'2'],[3,'3']]);
+  const xi=(l,th)=>{const b=1-2*l*l*Math.sin(th/2)**2;return Math.abs(b)<=1?1:Math.abs(b)+Math.sqrt(b*b-1)};
+  for(const [l,c] of [[C.l1,css('--acc')],[C.l2,css('--bad')]]){const p=[];for(let n=0;n<=200;n++){const th=PI*n/200;p.push([P.X(th),P.Y(Math.min(3,xi(l,th)))])}line(o.g,p,c,2.2)}
+  o.g.fillStyle=css('--mut');o.g.textAlign='left';o.g.fillText('λ = '+C.l2.toFixed(2)+': max|ξ| = '+xi(C.l2,PI).toFixed(3),P.l+8,P.t+12);o.g.fillText('λ = '+C.l1.toFixed(2)+': |ξ| = 1',P.l+8,P.t+28)}
+function cflTable(){const h=PI/20;let r='';for(const l of [.5,.9,1,1.02,1.05,1.1,1.2]){const k=l*h,N=Math.ceil(10/k),S=solve(20,l,N),j=Math.min(N,S.W.length-1),mA=Math.max(...S.W.slice(0,j+1).map(maxAbs)),e=maxErr(S,j);
+  const s=l<1?['ok','stable']:l===1?['ok','exact (λ = 1)']:mA<100?['bad','starting to blow up']:['bad','BLOWS UP'];
+  r+=`<tr><td>${l}</td><td>${N}</td><td>${(N*k).toFixed(3)}</td><td>${fe(mA,mA<10?4:2)}</td><td style="${heat(e,-16,2)}">${fe(e,2)}</td><td><span class="badge ${s[0]}">${s[1]}</span></td></tr>`}
+  $('tCfl').innerHTML=`<table class="stack"><caption>Table 11. Stability experiment with h = π/20</caption><thead><tr><th>λ</th><th>N</th><th>t<sub>N</sub></th><th>max|w<sub>i,j</sub>|</th><th>Max error</th><th>Status</th></tr></thead><tbody>${r}</tbody></table>`}
+$('sC1').oninput=e=>{C.l1=+e.target.value;cflCompute();drawCfl()};$('sC2').oninput=e=>{C.l2=+e.target.value;cflCompute();drawCfl()};
+let cl0=0;function cLoop(ts){if(!C.play)return;const dt=cl0?Math.min(.05,(ts-cl0)/1000):0;cl0=ts;C.t+=dt*1.3;if(C.t>10){C.t=10;C.play=false;$('cPlay').textContent='▶ Play'}drawCfl();if(C.play)requestAnimationFrame(cLoop)}
+$('cPlay').onclick=()=>{C.play=!C.play;$('cPlay').textContent=C.play?'❚❚ Pause':'▶ Play';if(C.play){if(C.t>=10)C.t=0;cl0=0;requestAnimationFrame(cLoop)}};
+cflCompute();C.t=10;cflTable();
+
+// ---------- kopjo ----------
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code-block').textContent);$('copy').textContent='Copied ✓'}catch(e){$('copy').textContent='Select the text and copy it'}setTimeout(()=>$('copy').textContent='Copy code',2000)};
+
+function drawAll(){drawSim();drawGrid();drawRes();drawConv();drawCfl()}
+renderMath();drawAll();
+const ro=new ResizeObserver(()=>drawAll());ro.observe(document.body);
+new MutationObserver(drawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+</body>
+</html>
